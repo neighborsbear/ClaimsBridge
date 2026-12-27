@@ -1,0 +1,69 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.152'
+}
+
+group = 'io.github.neighborsbear'
+version = project.mod_version
+base { archivesName = 'ClaimsBridge-1.21.1' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+    exclusiveContent {
+        forRepository { maven { url = 'https://cursemaven.com' } }
+        filter { includeGroup 'curse.maven' }
+    }
+}
+
+sourceSets {
+    gametest {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+}
+
+neoForge {
+    version = project.neo_version
+    addModdingDependenciesTo(sourceSets.gametest)
+    mods {
+        claims_bridge { sourceSet sourceSets.main; sourceSet sourceSets.gametest }
+    }
+    runs {
+        server { server(); programArgument '--nogui' }
+        client { client() }
+        gameTestServer {
+            type = 'gameTestServer'
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'claims_bridge'
+        }
+    }
+}
+
+dependencies {
+    def mods = [
+        "maven.modrinth:open-parties-and-claims:${opac_file}",
+        "curse.maven:minecolonies-245506:${minecolonies_file}",
+        "curse.maven:structurize-298744:${structurize_file}",
+        "curse.maven:domum-ornamentum-527361:${domum_file}",
+        "curse.maven:blockui-522992:${blockui_file}",
+        "curse.maven:multi-piston-303278:${multipiston_file}",
+        "curse.maven:hot-air-balloons-1776121:${hotairballoons_file}",
+        "maven.modrinth:small-ships:${smallships_file}",
+    ]
+    mods.each {
+        compileOnly it
+        runtimeOnly it
+    }
+}
+
+processResources {
+    def props = [version: project.version]
+    inputs.properties props
+    filesMatching('META-INF/neoforge.mods.toml') { expand props }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

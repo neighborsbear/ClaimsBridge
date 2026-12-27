@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "package": "io.github.neighborsbear.claimsbridge.mixin",
+  "plugin": "io.github.neighborsbear.claimsbridge.ModMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "minecraft.ServerPlayerGameModeMixin",
+    "opac.ChunkProtectionMixin",
+    "minecolonies.PermissionsMixin",
+    "minecolonies.ColonyPermissionEventHandlerMixin",
+    "minecolonies.CreateColonyMessageMixin",
+    "minecolonies.ChunkDataHelperMixin",
+    "colonydynasty.RealmMixin",
+    "hotairballoons.BalloonClickMixin",
+    "smallships.OpenShipScreenPacketMixin",
+    "smallships.OpenCannonScreenPacketMixin",
+    "smallships.EnterCannonBarrelPacketMixin",
+    "smallships.DockyardPacketMixin",
+    "smallships.DockyardBlockEntityMixin",
+    "smallships.AbstractCannonBallMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

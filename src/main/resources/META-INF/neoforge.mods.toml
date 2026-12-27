@@ -1,0 +1,62 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "claims_bridge"
+version = "${version}"
+displayName = "Claims Bridge"
+authors = "neighborsbear"
+description = '''Makes Open Parties and Claims work with MineColonies settlements, Hot Air Balloons and Small Ships.'''
+
+[[mixins]]
+config = "claims_bridge.mixins.json"
+
+[[dependencies.claims_bridge]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.100,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.claims_bridge]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.claims_bridge]]
+modId = "openpartiesandclaims"
+type = "required"
+versionRange = "[0.33.0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.claims_bridge]]
+modId = "minecolonies"
+type = "optional"
+versionRange = "[1.1.1300,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.claims_bridge]]
+modId = "hotairballoons"
+type = "optional"
+versionRange = "[0.0.31,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.claims_bridge]]
+modId = "smallships"
+type = "optional"
+versionRange = "[2.0.2,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.claims_bridge]]
+modId = "colonydynasty"
+type = "optional"
+versionRange = "[0.2.0,)"
+ordering = "AFTER"
+side = "BOTH"
