@@ -1,9 +1,11 @@
 package io.github.neighborsbear.claimsbridge.gametest;
 
 import com.minecolonies.api.blocks.ModBlocks;
+import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
 import com.minecolonies.api.colony.permissions.Action;
+import com.minecolonies.api.entity.citizen.AbstractEntityCitizen;
 import com.minecolonies.core.MineColonies;
 import com.minecolonies.core.network.messages.server.CreateColonyMessage;
 import com.mojang.authlib.GameProfile;
@@ -57,6 +59,7 @@ import net.minecraft.world.level.levelgen.structure.structures.BuriedTreasurePie
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import xaero.pac.common.claims.api.SpecialClaimOwners;
@@ -233,18 +236,25 @@ public final class BridgeTests {
         // Only the center is claimed, so this also checks the protection by MineColonies on its own.
         claimAround(helper, SpecialClaimOwners.SERVER, 0);
         colony.getPermissions().addPlayer(friend.getGameProfile(), colony.getPermissions().getRankFriend());
-        BlockPos outside = new BlockPos(4 + 32, 1, 2);
-        for (int round = 0; round < 2; round++) {
-            for (ServerPlayer p : List.of(visitor, friend)) {
-                helper.assertTrue(colony.getPermissions().hasPermission(p, Action.RIGHTCLICK_ENTITY), "a visitor may not talk to citizens");
-                helper.assertFalse(colony.getPermissions().hasPermission(p, Action.OPEN_CONTAINER) && p == visitor, "a visitor may open chests");
-                helper.assertFalse(canBreak(helper, p, new BlockPos(4, 1, 2)), "a block broke in the kingdom, round " + round);
-                helper.assertFalse(canBreak(helper, p, outside), "a block broke at the edge of the kingdom, round " + round);
+        ICitizenData data = colony.getCitizenManager().spawnOrCreateCivilian(null, helper.getLevel(), List.of(helper.absolutePos(new BlockPos(1, 1, 1))), true);
+        helper.runAfterDelay(10, () -> {
+            AbstractEntityCitizen citizen = data.getEntity().orElse(null);
+            helper.assertTrue(citizen != null, "no citizen");
+            helper.assertFalse(refused(visitor, citizen), "a visitor cannot talk to a citizen");
+            helper.assertTrue(CommonHooks.onPlayerAttackTarget(visitor, citizen) == false, "a visitor can attack a citizen of the kingdom");
+            BlockPos outside = new BlockPos(4 + 32, 1, 2);
+            for (int round = 0; round < 2; round++) {
+                for (ServerPlayer p : List.of(visitor, friend)) {
+                    helper.assertTrue(colony.getPermissions().hasPermission(p, Action.RIGHTCLICK_ENTITY), "a visitor may not talk to citizens");
+                    helper.assertFalse(colony.getPermissions().hasPermission(p, Action.OPEN_CONTAINER) && p == visitor, "a visitor may open chests");
+                    helper.assertFalse(canBreak(helper, p, new BlockPos(4, 1, 2)), "a block broke in the kingdom, round " + round);
+                    helper.assertFalse(canBreak(helper, p, outside), "a block broke at the edge of the kingdom, round " + round);
+                }
+                // MineColonies opens a settlement without owner and officers to everybody. A kingdom has to stay closed.
+                colony.getPermissions().setOwnerAbandoned();
             }
-            // MineColonies opens a settlement without owner and officers to everybody. A kingdom has to stay closed.
-            colony.getPermissions().setOwnerAbandoned();
-        }
-        finish(helper, colony, admin, visitor, friend);
+            finish(helper, colony, admin, visitor, friend);
+        });
     }
 
     // ---- vehicles ----

@@ -1,5 +1,7 @@
 package io.github.neighborsbear.claimsbridge.mixin.opac;
 
+import io.github.neighborsbear.claimsbridge.ClaimsBridge;
+import io.github.neighborsbear.claimsbridge.compat.minecolonies.Settlements;
 import io.github.neighborsbear.claimsbridge.vehicle.Vehicles;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -17,8 +19,11 @@ abstract class ChunkProtectionMixin {
     @Inject(
         method = "onEntityInteraction(Lxaero/pac/common/server/IServerData;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/InteractionHand;ZZZ)Z",
         at = @At("HEAD"), cancellable = true)
-    private void claimsBridge$ownVehicle(IServerData<?, ?> serverData, Entity indirect, Entity direct, Entity target, ItemStack held,
+    private void claimsBridge$allow(IServerData<?, ?> serverData, Entity indirect, Entity direct, Entity target, ItemStack held,
             InteractionHand hand, boolean attack, boolean messages, boolean targetExceptions, CallbackInfoReturnable<Boolean> cir) {
-        if (Vehicles.mayAlwaysUse(indirect == null ? direct : indirect, target)) cir.setReturnValue(false);
+        Entity user = indirect == null ? direct : indirect;
+        if (Vehicles.mayAlwaysUse(user, target) || !attack && ClaimsBridge.hasMineColonies() && Settlements.mayTalk(user, target)) {
+            cir.setReturnValue(false);
+        }
     }
 }

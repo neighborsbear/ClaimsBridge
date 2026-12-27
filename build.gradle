@@ -38,7 +38,8 @@ neoForge {
         client { client() }
         gameTestServer {
             type = 'gameTestServer'
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'claims_bridge'
+            systemProperty 'neoforge.enabledGameTestNamespaces', findProperty('testNamespaces') ?: 'claims_bridge'
+            gameDirectory = file(findProperty('testDir') ?: 'run/gametest')
         }
     }
 }
@@ -57,6 +58,11 @@ dependencies {
     mods.each {
         compileOnly it
         runtimeOnly it
+    }
+    // Colony Dynasty는 배포 파일이 없어서 직접 빌드한 jar로 시험한다: -PcolonyDynastyJar=경로
+    if (findProperty('colonyDynastyJar')) {
+        runtimeOnly files(findProperty('colonyDynastyJar'))
+        runtimeOnly 'maven.modrinth:minecraft-comes-alive-reborn:FBfVzW8R'
     }
 }
 
