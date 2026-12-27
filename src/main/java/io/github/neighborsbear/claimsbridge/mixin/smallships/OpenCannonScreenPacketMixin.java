@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** This packet reaches the entity without the interaction events that land protection listens to. */
 @Mixin(value = ServerboundOpenCannonScreenPacket.class, remap = false)
 abstract class OpenCannonScreenPacketMixin {
-    @Shadow public abstract UUID uuid();
+    @Shadow(remap = false) public abstract UUID uuid();
 
     @Inject(method = "handler", at = @At("HEAD"), cancellable = true)
     private void claimsBridge$ask(Player player, CallbackInfo ci) {

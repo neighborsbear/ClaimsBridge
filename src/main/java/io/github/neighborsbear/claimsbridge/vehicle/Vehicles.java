@@ -29,6 +29,8 @@ public final class Vehicles {
     public static final TagKey<EntityType<?>> OWNABLE = TagKey.create(Registries.ENTITY_TYPE, ClaimsBridge.id("ownable_vehicles"));
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
         DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, ClaimsBridge.ID);
+    /** The shipbuilding addon of this pack writes the builder here when a ship is launched. */
+    private static final String SHIPWRIGHT = "shipwright:builder";
     private static final UUID NOBODY = new UUID(0, 0);
     private static final Supplier<AttachmentType<UUID>> OWNER = ATTACHMENTS.register("vehicle_owner",
         () -> AttachmentType.builder(() -> NOBODY).serialize(UUIDUtil.CODEC).build());
@@ -54,7 +56,9 @@ public final class Vehicles {
 
     @Nullable
     public static UUID owner(Entity entity) {
-        return whole(entity).getExistingData(OWNER).orElse(null);
+        Entity vehicle = whole(entity);
+        return vehicle.getExistingData(OWNER)
+            .orElseGet(() -> vehicle.getPersistentData().hasUUID(SHIPWRIGHT) ? vehicle.getPersistentData().getUUID(SHIPWRIGHT) : null);
     }
 
     public static void setOwner(Entity entity, UUID owner) {

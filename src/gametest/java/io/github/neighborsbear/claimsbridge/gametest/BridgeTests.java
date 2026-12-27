@@ -4,6 +4,7 @@ import com.minecolonies.api.blocks.ModBlocks;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
 import com.minecolonies.api.colony.permissions.Action;
+import com.minecolonies.core.MineColonies;
 import com.minecolonies.core.network.messages.server.CreateColonyMessage;
 import com.mojang.authlib.GameProfile;
 import com.talhanation.smallships.network.packet.ServerboundDockyardBuildPacket;
@@ -27,6 +28,7 @@ import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
@@ -35,6 +37,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.players.ServerOpListEntry;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.vehicle.Boat;
@@ -45,6 +48,12 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
+import net.minecraft.world.level.levelgen.structure.structures.BuriedTreasurePieces;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -71,6 +80,7 @@ public final class BridgeTests {
         ServerPlayer player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
+        net.neoforged.neoforge.network.registration.NetworkRegistry.configureMockConnection(connection);
         level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
         player.setGameMode(GameType.SURVIVAL);
         Vec3 spot = Vec3.atBottomCenterOf(helper.absolutePos(at));
@@ -137,6 +147,8 @@ public final class BridgeTests {
 
     @GameTest(template = EMPTY, batch = "founding", timeoutTicks = 400)
     public static void onlyOperatorsFoundSettlements(GameTestHelper helper) throws Exception {
+        // Tests run millions of blocks away from the spawn.
+        MineColonies.getConfig().getServer().maxDistanceFromWorldSpawn.set(Integer.MAX_VALUE);
         ServerPlayer player = player(helper, new BlockPos(2, 1, 2));
         BlockPos hall = helper.absolutePos(new BlockPos(1, 1, 1));
         helper.setBlock(new BlockPos(1, 1, 1), ModBlocks.blockHutTownHall);
@@ -148,7 +160,7 @@ public final class BridgeTests {
         execute.invoke(message, null, player);
         helper.assertTrue(IColonyManager.getInstance().getColonyByPosFromWorld(helper.getLevel(), hall) == null, "a player founded a settlement");
 
-        helper.getLevel().getServer().getPlayerList().op(player.getGameProfile());
+        helper.getLevel().getServer().getPlayerList().getOps().add(new ServerOpListEntry(player.getGameProfile(), 4, false));
         execute.invoke(message, null, player);
         IColony colony = IColonyManager.getInstance().getColonyByPosFromWorld(helper.getLevel(), hall);
         helper.assertTrue(colony != null, "an operator could not found a settlement");
@@ -176,6 +188,25 @@ public final class BridgeTests {
         ClaimResult<?> taken = claims(helper).tryToClaim(dim, player.getUUID(), -1, dim, here.x, here.z, here.x + 1, here.z, false);
         helper.assertTrue(taken.getResultType() == ClaimResult.Type.ADDON_FORBIDS, "settlement land: " + taken.getResultType());
         finish(helper, colony, admin, player);
+    }
+
+    @GameTest(template = EMPTY, batch = "village", timeoutTicks = 400)
+    public static void villageLandCannotBeClaimed(GameTestHelper helper) {
+        ServerPlayer player = player(helper, new BlockPos(2, 1, 2));
+        ServerLevel level = helper.getLevel();
+        ResourceLocation dim = level.dimension().location();
+        ChunkPos here = player.chunkPosition();
+        Structure village = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.VILLAGE_PLAINS);
+        ChunkAccess chunk = level.getChunk(here.x, here.z);
+        PiecesContainer pieces = new PiecesContainer(List.of(new BuriedTreasurePieces.BuriedTreasurePiece(player.blockPosition())));
+        chunk.setStartForStructure(village, new StructureStart(village, here, 0, pieces));
+        chunk.addReferenceForStructure(village, here.toLong());
+
+        ClaimResult<?> taken = claims(helper).tryToClaim(dim, player.getUUID(), -1, dim, here.x, here.z, here.x, here.z, false);
+        helper.assertTrue(taken.getResultType() == ClaimResult.Type.ADDON_FORBIDS, "village land: " + taken.getResultType());
+        ClaimResult<?> free = claims(helper).tryToClaim(dim, player.getUUID(), -1, dim, here.x, here.z, here.x + 1, here.z, false);
+        helper.assertTrue(free.getResultType() == ClaimResult.Type.SUCCESSFUL_CLAIM, "land next to the village: " + free.getResultType());
+        finish(helper, null, player);
     }
 
     @GameTest(template = EMPTY, batch = "raiding", timeoutTicks = 400)
@@ -308,9 +339,9 @@ public final class BridgeTests {
             claims(helper).claim(helper.getLevel().dimension().location(), builder.getUUID(), -1, berth.x, berth.z, false);
             other.openMenu(yard);
             new ServerboundDockyardRenamePacket(pos, "stolen").handler(other);
-            helper.assertFalse(ship.hasCustomName(), "a stranger changed the ship from a dockyard");
+            helper.assertFalse(ship.getName().getString().equals("stolen"), "a stranger changed the ship from a dockyard");
             new ServerboundDockyardRenamePacket(pos, "mine").handler(builder);
-            helper.assertTrue(ship.hasCustomName(), "the owner could not rename the ship");
+            helper.assertTrue(ship.getName().getString().equals("mine"), "the owner could not rename the ship");
             ship.discard();
             finish(helper, null, builder, other);
         });
