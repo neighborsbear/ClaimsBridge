@@ -5,8 +5,11 @@ license = "MIT"
 [[mods]]
 modId = "claims_bridge"
 version = "${version}"
+logoFile = "claims_bridge.png"
 displayName = "Open Parties and Claims Bridge"
+displayURL = "https://github.com/neighborsbear/OpenPartiesAndClaimsBridge"
 authors = "neighborsbear"
+credits = "The logo is based on the icon of Open Parties and Claims by thexaero (LGPL-3.0-only)."
 description = '''Makes Open Parties and Claims work with MineColonies settlements, Hot Air Balloons, Small Ships and horse carts, and guards what players leave in the starting kingdom of Colony Dynasty.'''
 
 [[mixins]]

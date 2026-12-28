@@ -50,6 +50,7 @@ import org.slf4j.LoggerFactory;
 import xaero.pac.common.claims.result.api.ClaimResult;
 import xaero.pac.common.server.api.OpenPACServerAPI;
 import xaero.pac.common.server.claims.api.IServerClaimsManagerAPI;
+import xaero.pac.common.server.parties.party.api.IServerPartyAPI;
 
 /**
  * Two real clients, captain and raider, play on a dedicated server with a starting kingdom. Every deed travels as the
@@ -93,7 +94,8 @@ final class PlayServer {
             if (captain == null || raider == null) return;
             started = true;
             wait = 200;
-            planVisit();
+            if ("screens".equals(System.getProperty("claims_bridge.scene"))) planScreens();
+            else planVisit();
         }
         if (STEPS.isEmpty() || --wait > 0) return;
         Step step = STEPS.poll();
@@ -271,6 +273,87 @@ final class PlayServer {
         then(1, PlayServer::end);
     }
 
+    // ---- the land and party screen ----
+
+    /** Everything through the buttons, with pictures in the screenshots folder of the captain. */
+    private static void planScreens() {
+        then(20, () -> {
+            harbor = kingdom().getIntArray("harbor");
+            server.setDifficulty(Difficulty.PEACEFUL, true);
+            level().setDayTime(6000);
+            order(captain, "screen 1280 720 2");
+        });
+        // Minecraft Comes Alive asks new players who they are.
+        then(20, () -> {
+            order(captain, "clear");
+            order(raider, "clear");
+        });
+        then(20, () -> order(captain, "key key.keyboard.j"));
+        then(40, () -> order(captain, "drag 0 0 0 0 0"));
+        then(20, () -> order(captain, "shot kingdom"));
+        check("the kingdom cannot be claimed on the map", () -> owned(captain) == 0);
+        then(1, () -> order(captain, "press gui.done"));
+        then(200, () -> {
+            BlockPos at = wilderness().offset(8, 0, 8);
+            level().getChunk(at);
+            at = level().getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, at);
+            captain.teleportTo(level(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 30);
+            raider.teleportTo(level(), at.getX() + 3.5, at.getY(), at.getZ() + 0.5, 0, 30);
+            hold(captain, "map_atlases:atlas");
+        });
+        then(20, PlayServer::mapInAtlas);
+        then(60, () -> order(captain, "use"));
+        then(20, () -> order(captain, "shot atlas"));
+        then(40, () -> order(captain, "press claims_bridge.land.open"));
+        then(20, () -> order(captain, "drag 0 -1 -1 1 1"));
+        then(5, () -> order(captain, "shot claimed"));
+        check("dragging claims nine chunks", () -> owned(captain) == 9);
+        then(20, () -> order(captain, "drag 1 1 1 1 1"));
+        check("the right button gives one up", () -> owned(captain) == 8);
+        then(20, () -> order(captain, "press claims_bridge.party.create"));
+        check("the button makes a party", () -> partyOf(captain) != null);
+        then(20, () -> order(captain, "shot party"));
+        then(20, () -> order(captain, "press claims_bridge.party.invite"));
+        check("the button invites", () -> partyOf(captain).isInvited(raider.getUUID()));
+        then(20, () -> order(raider, "screen 854 480 2"));
+        then(5, () -> order(raider, "clear"));
+        then(20, () -> order(raider, "key key.keyboard.j"));
+        then(20, () -> order(raider, "shot invited"));
+        then(20, () -> order(raider, "press claims_bridge.party.accept"));
+        check("the button accepts", () -> partyOf(raider) != null && partyOf(raider) == partyOf(captain));
+        then(20, () -> {
+            order(captain, "shot together");
+            order(raider, "shot member");
+        });
+        then(20, () -> order(raider, "drag 0 -5 -5 -4 -5"));
+        check("the other player claims with their own count", () -> owned(raider) == 2);
+        then(20, () -> order(raider, "press claims_bridge.party.leave"));
+        check("the button leaves", () -> partyOf(raider) == null);
+        then(20, () -> order(captain, "press claims_bridge.party.invite"));
+        then(20, () -> order(raider, "press claims_bridge.party.accept"));
+        then(20, () -> order(captain, "press claims_bridge.party.kick"));
+        check("the button removes a member", () -> partyOf(raider) == null);
+        then(20, () -> order(captain, "press claims_bridge.party.end"));
+        check("ending the party asks first", () -> partyOf(captain) != null);
+        then(20, () -> order(captain, "press claims_bridge.party.end.sure"));
+        check("and then ends it", () -> partyOf(captain) == null);
+        then(40, () -> order(captain, "press claims_bridge.land.settings"));
+        then(10, () -> order(captain, "shot settings"));
+        then(1, () -> {
+            order(captain, "quit");
+            order(raider, "quit");
+        });
+        then(1, PlayServer::end);
+    }
+
+    private static int owned(ServerPlayer player) {
+        return claims().getPlayerInfo(player.getUUID()).getClaimCount();
+    }
+
+    private static IServerPartyAPI partyOf(ServerPlayer player) {
+        return OpenPACServerAPI.get(server).getPartyManager().getPartyByMember(player.getUUID());
+    }
+
     // ---- after a restart ----
 
     private static void planReturn() {
@@ -314,6 +397,24 @@ final class PlayServer {
     private static void stand(ServerPlayer player, BlockPos at, float pitch) {
         float yaw = (float) Math.toDegrees(Math.atan2(-harbor[3], harbor[4]));
         player.teleportTo(level(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, yaw, pitch);
+    }
+
+    /** Map Atlases does not open an atlas without a map. */
+    private static void mapInAtlas() {
+        try {
+            Class<?> slices = Class.forName("pepjebs.mapatlases.utils.Slice");
+            Class<?> keys = Class.forName("pepjebs.mapatlases.map_collection.MapGridKey");
+            Object slice = slices.getMethod("defaultVanillaFor", net.minecraft.resources.ResourceKey.class).invoke(null, level().dimension());
+            Object key = keys.getMethod("at", byte.class, slices, double.class, double.class).invoke(null, (byte) 0, slice, captain.getX(), captain.getZ());
+            ItemStack atlas = captain.getMainHandItem();
+            Class<?> items = Class.forName("pepjebs.mapatlases.item.MapAtlasItem");
+            Object paper = items.getMethod("getEmptyMaps", ItemStack.class).invoke(null, atlas);
+            paper.getClass().getMethod("addAndAssign", ItemStack.class, slices, int.class).invoke(paper, atlas, slice, 4);
+            if (items.getMethod("createMapAt", ServerPlayer.class, ItemStack.class, keys).invoke(null, captain, atlas, key) == null)
+                throw new IllegalStateException("the atlas has no map");
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static void hold(ServerPlayer player, String item) {

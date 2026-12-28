@@ -13,6 +13,7 @@ Open Parties and Claims(0.33.0 이상)는 꼭 필요합니다. 나머지는 설�
 | Not So Small Ships 1.0.0 이상 | 짓기 시작한 사람이 배의 주인이 됩니다. 갑판에 놓은 상자와 닻도 배와 함께 지켜집니다. |
 | Hot Air Balloons 0.0.31 이상 | 열기구를 놓은 사람을 주인으로 기억합니다. 풍선 부분을 눌러 보호를 우회하던 것도 막습니다. |
 | Icy's Better Horses 2.5.0 이상 | 말에서 떼어 놓은 수레도 말 주인의 것으로 남습니다. 단축키로 보호를 우회해 짐을 여는 것을 막습니다. |
+| Boundless Atlas, Map Atlases | 지도 화면에 땅과 파티 버튼을 넣습니다. |
 | MineColonies 1.1.1300 이상 | 정착지에서 누구나 할 수 있는 일을 설정으로 정합니다. 정착지의 땅은 개인이 차지할 수 없습니다. |
 
 ## 기본 규칙
@@ -30,6 +31,14 @@ Open Parties and Claims(0.33.0 이상)는 꼭 필요합니다. 나머지는 설�
 - 정착지를 세우거나 왕이 되는 것은 이 모드가 막지 않습니다. Colony Dynasty의 `realm.playerFounding`과 `realm.playerKings`를 `false`로 두세요.
 
 모두 `config/claims_bridge-common.toml`에서 바꿀 수 있습니다. MineColonies 정착지에서 부수는 약탈을 막으려면 `settlementActions`에서 `BREAK_BLOCKS`, `BREAK_HUTS`, `PLACE_BLOCKS`, `FILL_BUCKET`, `EXPLODE`를 빼면 됩니다.
+
+## 땅과 파티 화면
+
+`J` 키를 누르거나 지도 화면의 **땅과 파티** 버튼을 누르면 열립니다. 명령어 없이 마우스로 모두 할 수 있습니다. 지도 버튼은 Boundless Atlas와 Map Atlases의 지도에 나옵니다. 두 모드가 없어도 `J` 키로 쓸 수 있습니다.
+
+- 주변 지도에서 왼쪽 버튼으로 누르거나 끌면 내 땅이 되고, 오른쪽 버튼으로 누르거나 끌면 놓아줍니다.
+- 오른쪽 칸에서 파티를 만들고, 접속한 사람을 초대하고, 받은 초대를 수락합니다.
+- Open Parties and Claims의 주요 안내와 메뉴를 한국어로 보여 줍니다.
 
 ## 개인 땅 한도
 
@@ -61,6 +70,6 @@ Colony Dynasty 없이 MineColonies 정착지를 왕국으로 쓰려면, 운영�
 ./gradlew runGameTestServer
 ```
 
-Colony Dynasty와 Not So Small Ships까지 함께 시험하려면 `-PextraMods=jar경로,jar경로`를 붙입니다. `runPlayServer`, `runPlayCaptain`, `runPlayRaider`를 함께 켜면 두 명이 접속한 서버에서 실제 패킷으로 시험합니다.
+Colony Dynasty와 Not So Small Ships까지 함께 시험하려면 `-PextraMods=jar경로,jar경로`를 붙입니다. `runPlayServer`, `runPlayCaptain`, `runPlayRaider`를 함께 켜면 두 명이 접속한 서버에서 실제 패킷으로 시험합니다. 서버에 `-Pscene=screens`를 붙이면 땅과 파티 화면의 버튼을 시험하며, 이때는 Map Atlases를 함께 넣어야 합니다.
 
-MIT 라이선스입니다. 연결하는 모드의 코드나 파일은 들어 있지 않습니다.
+코드는 MIT 라이선스입니다. 연결하는 모드의 코드는 들어 있지 않습니다. 로고(`claims_bridge.png`)는 Open Parties and Claims의 아이콘에 다리를 그려 넣은 것이라 그 모드와 같은 LGPL-3.0-only를 따릅니다(`LICENSE-logo`).

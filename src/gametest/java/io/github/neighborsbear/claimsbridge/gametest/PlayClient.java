@@ -1,11 +1,17 @@
 package io.github.neighborsbear.claimsbridge.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.talhanation.smallships.network.packet.ServerboundOpenShipScreenPacket;
 import icy.betterhorses.net.network.CartMenuPayload;
 import java.util.UUID;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.api.distmarker.Dist;
@@ -40,9 +46,75 @@ final class PlayClient {
             case "cart" -> PacketDistributor.sendToServer(new CartMenuPayload(Integer.parseInt(order[2])));
             case "command" -> game.player.connection.sendCommand(order[2].replace('_', ' '));
             case "close" -> game.player.closeContainer();
+            case "key" -> KeyMapping.click(InputConstants.getKey(order[2]));
+            case "clear" -> game.setScreen(null);
+            case "press" -> press(game.screen, order[2]);
+            case "drag" -> drag(game.screen, order);
+            case "screen" -> resize(game, order);
+            case "shot" -> Screenshot.grab(game.gameDirectory, order[2] + ".png", game.getMainRenderTarget(), m -> {});
             case "quit" -> game.stop();
             default -> throw new IllegalArgumentException(order[1]);
         }
+    }
+
+    private static void press(Screen screen, String key) {
+        for (var child : screen.children()) {
+            if (child instanceof Button button && button.visible && button.getMessage().getContents() instanceof TranslatableContents text && text.getKey().equals(key)) {
+                tap(button.getX() + 3, button.getY() + 3);
+                return;
+            }
+        }
+        // Over the book of Map Atlases the button is not one of the widgets of the screen.
+        if (screen.getClass().getName().startsWith("pepjebs.") && key.equals("claims_bridge.land.open")) tap(screen.width - 40, 15);
+        else throw new IllegalStateException("no button " + key + " on " + screen);
+    }
+
+    /** Through the game's own mouse handling, so that a button that is covered or moved is not pressed. */
+    private static void tap(double x, double y) {
+        Minecraft game = Minecraft.getInstance();
+        var window = game.getWindow();
+        try {
+            set(game.mouseHandler, "xpos", x * window.getScreenWidth() / window.getGuiScaledWidth());
+            set(game.mouseHandler, "ypos", y * window.getScreenHeight() / window.getGuiScaledHeight());
+            var press = net.minecraft.client.MouseHandler.class.getDeclaredMethod("onPress", long.class, int.class, int.class, int.class);
+            press.setAccessible(true);
+            press.invoke(game.mouseHandler, window.getWindow(), 0, 1, 0);
+            press.invoke(game.mouseHandler, window.getWindow(), 0, 0, 0);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void set(Object mouse, String field, double value) throws ReflectiveOperationException {
+        var found = mouse.getClass().getDeclaredField(field);
+        found.setAccessible(true);
+        found.setDouble(mouse, value);
+    }
+
+    /** With a mouse button from one chunk to another, counted from the chunk the player is in. */
+    private static void drag(Screen screen, String[] order) {
+        int button = Integer.parseInt(order[2]);
+        double[] at = new double[4];
+        for (int i = 0; i < 4; i++) at[i] = number(screen, i % 2 == 0 ? "left" : "top") + (Integer.parseInt(order[3 + i]) + number(screen, "reach") + 0.5) * number(screen, "cell");
+        screen.mouseClicked(at[0], at[1], button);
+        screen.mouseDragged(at[2], at[3], button, at[2] - at[0], at[3] - at[1]);
+        screen.mouseReleased(at[2], at[3], button);
+    }
+
+    private static int number(Screen screen, String field) {
+        try {
+            var found = screen.getClass().getDeclaredField(field);
+            found.setAccessible(true);
+            return found.getInt(screen);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void resize(Minecraft game, String[] order) {
+        game.getWindow().setWindowed(Integer.parseInt(order[2]), Integer.parseInt(order[3]));
+        game.options.guiScale().set(Integer.parseInt(order[4]));
+        game.resizeDisplay();
     }
 
     private static Entity entity(Minecraft game, String[] order) {
