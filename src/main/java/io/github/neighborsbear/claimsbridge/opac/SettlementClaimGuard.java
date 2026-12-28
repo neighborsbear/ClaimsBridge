@@ -46,7 +46,10 @@ public final class SettlementClaimGuard implements IClaimActionListenerAPI {
         if (Config.PREVENT_SETTLEMENT_CLAIMS.get() && ClaimsBridge.hasMineColonies() && Settlements.isSettlement(level, chunk)) {
             return ClaimsBridge.text("claim.settlement", "This land belongs to a settlement and cannot be claimed.");
         }
-        if (Config.PREVENT_SETTLEMENT_CLAIMS.get() && isVillage(level, chunk)) {
+        BlockPos middle = chunk.getMiddleBlockPosition(level.getSeaLevel());
+        // An inhabited village also covers the ground between the houses, where it may still build.
+        if (Villages.isStartingKingdom(level, middle) ? Config.PREVENT_KINGDOM_CLAIMS.get()
+            : Config.PREVENT_SETTLEMENT_CLAIMS.get() && Villages.isVillage(level, middle)) {
             return ClaimsBridge.text("claim.structure", "This land is a village and cannot be claimed.");
         }
         if (Config.PREVENT_STRUCTURE_CLAIMS.get()) {
@@ -56,12 +59,6 @@ public final class SettlementClaimGuard implements IClaimActionListenerAPI {
             }
         }
         return null;
-    }
-
-    /** Also covers the ground between the houses, where a village may still build. */
-    private static boolean isVillage(ServerLevel level, ChunkPos chunk) {
-        BlockPos middle = chunk.getMiddleBlockPosition(level.getSeaLevel());
-        return Villages.isStartingKingdom(level, middle) || Villages.isVillage(level, middle);
     }
 
     @Override

@@ -343,6 +343,24 @@ final class PlayServer {
         check("and then ends it", () -> partyOf(captain) == null);
         then(40, () -> order(captain, "press claims_bridge.land.settings"));
         then(10, () -> order(captain, "shot settings"));
+
+        // the settings of this mod
+        then(20, () -> order(captain, "clear"));
+        then(20, () -> order(captain, "config"));
+        then(5, () -> order(captain, "shot config"));
+        then(20, () -> order(captain, "choose 규칙"));
+        then(5, () -> order(captain, "shot config_rules"));
+        then(20, () -> order(captain, "choose 정착지와_마을"));
+        then(5, () -> order(captain, "shot config_settlements"));
+        then(20, () -> order(captain, "choose 완료"));
+        then(20, () -> order(captain, "choose 시작_왕국"));
+        then(5, () -> order(captain, "shot config_kingdom"));
+        then(20, () -> order(captain, "choose 완료"));
+        then(20, () -> order(captain, "choose 탈것"));
+        then(20, () -> order(captain, "choose 주인이_타고_있으면"));
+        then(5, () -> order(captain, "shot config_vehicles"));
+        for (int i = 0; i < 3; i++) then(20, () -> order(captain, "choose 완료"));
+        then(20, () -> order(captain, "changed"));
         then(1, () -> {
             order(captain, "quit");
             order(raider, "quit");

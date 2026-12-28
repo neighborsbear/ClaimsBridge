@@ -30,7 +30,34 @@ Open Parties and Claims(0.33.0 이상)는 꼭 필요합니다. 나머지는 설�
 - Open Parties and Claims의 기본값에서는 파티원이 서로의 개인 땅에서 부수기와 상자 열기를 모두 할 수 있습니다.
 - 정착지를 세우거나 왕이 되는 것은 이 모드가 막지 않습니다. Colony Dynasty의 `realm.playerFounding`과 `realm.playerKings`를 `false`로 두세요.
 
-모두 `config/claims_bridge-common.toml`에서 바꿀 수 있습니다. MineColonies 정착지에서 부수는 약탈을 막으려면 `settlementActions`에서 `BREAK_BLOCKS`, `BREAK_HUTS`, `PLACE_BLOCKS`, `FILL_BUCKET`, `EXPLODE`를 빼면 됩니다.
+- 땅 주인과 그 파티원도 자기 땅에 있는 남의 배, 열기구, 수레, 길들인 말을 쓰거나 부술 수 없습니다. 치우고 싶으면 그 청크를 놓아주세요. 주인 없는 땅에서는 누구나 쓸 수 있습니다.
+
+## 설정
+
+위의 규칙은 모두 켜고 끌 수 있습니다. 서버에서는 `config/claims_bridge-common.toml`을 고치고, 혼자 하는 월드에서는 모드 목록의 **설정**에서 바꿉니다. 서버에 접속한 채로 게임 화면에서 바꾼 규칙은 그 서버에 적용되지 않습니다.
+
+| 설정 | 기본 | 하는 일 |
+| --- | --- | --- |
+| `settlements.preventKingdomClaims` | 켜짐 | 시작 왕국의 땅을 가질 수 없음 |
+| `settlements.preventSettlementClaims` | 켜짐 | 정착지와 사람이 사는 마을의 땅을 가질 수 없음 |
+| `settlements.preventStructureClaims` | 켜짐 | 마을 구조물의 땅을 가질 수 없음 |
+| `settlements.settlementsSkipPlayerClaims` | 켜짐 | 커지는 정착지가 개인 땅을 건너뜀 |
+| `settlements.visitorRules` | 켜짐 | 정착지에서 아래 두 목록을 따름. 끄면 MineColonies의 원래 권한을 씀 |
+| `settlements.settlementActions` | 부수기까지 | 정착지에서 누구나 할 수 있는 일 |
+| `settlements.kingdomActions` | 쓰기만 | 서버 땅으로 지정한 정착지에서 할 수 있는 일 |
+| `startingKingdom.guardVehicles` | 켜짐 | 시작 왕국에 둔 배, 열기구, 수레를 지킴 |
+| `startingKingdom.guardAnimals` | 켜짐 | 시작 왕국에 둔 길들인 동물을 지킴 |
+| `startingKingdom.pvp` | 꺼짐 | 시작 왕국에서 플레이어끼리 싸울 수 있음 |
+| `vehicles.ownersKeepVehicles` | 켜짐 | 주인은 남의 땅에서도 자기 탈것을 씀 |
+| `vehicles.guardFromLandOwners` | 켜짐 | 땅 주인도 남의 배, 열기구, 수레를 못 씀 |
+| `vehicles.guardMountsFromLandOwners` | 켜짐 | 땅 주인도 남의 길들인 말을 못 씀 |
+| `vehicles.partyBoardsWithOwner` | 켜짐 | 주인이 타고 있으면 파티원도 탈 수 있음 |
+| `vehicles.horseTrustCounts` | 켜짐 | Icy's Better Horses에서 믿는 사람도 쓸 수 있음 |
+| `vehicles.operatorsBypass` | 켜짐 | 크리에이티브 모드의 운영자는 제한 없음 |
+
+지도의 버튼은 각자 `config/claims_bridge-client.toml`에서 숨길 수 있고, 여는 키는 조작 설정에서 바꿉니다. 땅 한도, 눌러서 차지할 수 있는 거리, 개인 땅에서 막는 일은 Open Parties and Claims의 설정입니다.
+
+MineColonies 정착지에서 부수는 약탈을 막으려면 `settlementActions`에서 `BREAK_BLOCKS`, `BREAK_HUTS`, `PLACE_BLOCKS`, `FILL_BUCKET`, `EXPLODE`를 빼면 됩니다.
 
 ## 땅과 파티 화면
 

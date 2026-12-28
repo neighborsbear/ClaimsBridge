@@ -18,6 +18,7 @@ import icy.betterhorses.net.inventory.GearSlot;
 import icy.betterhorses.net.IHorseData;
 import icy.betterhorses.net.ModItems;
 import icy.betterhorses.net.entity.HorseCartEntity;
+import io.github.neighborsbear.claimsbridge.Config;
 import io.github.neighborsbear.claimsbridge.api.VehicleOwnership;
 import io.github.neighborsbear.claimsbridge.vehicle.Vehicles;
 import io.github.profetgit.hotairballoons.entity.HotAirBalloon;
@@ -258,6 +259,11 @@ public final class BridgeTests {
         claimAround(helper, lord.getUUID(), 2);
         helper.assertTrue(refused(other, balloon), "a stranger can use the balloon on claimed land");
         helper.assertFalse(refused(pilot, balloon), "the owner cannot use the balloon on claimed land");
+        helper.assertTrue(refused(lord, balloon), "the land owner can use the balloon of a guest");
+        helper.assertFalse(balloon.hurt(helper.getLevel().damageSources().playerAttack(lord), 100), "the land owner can break the balloon of a guest");
+        Config.GUARD_FROM_LAND_OWNERS.set(false);
+        helper.assertFalse(refused(lord, balloon), "the setting does not give the land owner the balloon");
+        Config.GUARD_FROM_LAND_OWNERS.set(true);
         pilot.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COAL));
         helper.assertFalse(Vehicles.isClickRefused(pilot, balloon, InteractionHand.MAIN_HAND), "the owner cannot refuel on claimed land");
         pilot.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -272,6 +278,9 @@ public final class BridgeTests {
         helper.assertFalse(refused(other, balloon), "a party member cannot board with the owner");
         pilot.stopRiding();
         helper.assertTrue(refused(other, balloon), "a party member can take the balloon without its owner");
+        claimAround(helper, null, 2);
+        claimAround(helper, pilot.getUUID(), 2);
+        helper.assertFalse(refused(other, balloon), "the party lost its rights on the land of the balloon's owner");
         balloon.discard();
         finish(helper, null, lord, pilot, other);
     }
@@ -294,6 +303,9 @@ public final class BridgeTests {
             ShipPartEntity part = nearest(helper, ShipPartEntity.class);
             helper.assertTrue(refused(other, ship) && refused(other, part), "a stranger can use the ship on claimed land");
             helper.assertFalse(refused(captain, ship) || refused(captain, part), "the owner cannot use the ship on claimed land");
+            helper.assertTrue(refused(lord, ship) && refused(lord, part), "the land owner can use the ship of a guest");
+            new ServerboundOpenShipScreenPacket(ship.getUUID(), 0).handler(lord);
+            helper.assertTrue(lord.containerMenu == lord.inventoryMenu, "the land owner opened the hold of a guest");
 
             AbstractContainerMenu none = other.containerMenu;
             new ServerboundOpenShipScreenPacket(ship.getUUID(), 0).handler(other);
@@ -388,6 +400,16 @@ public final class BridgeTests {
         claimAround(helper, lord.getUUID(), 2);
         helper.assertFalse(opens(other, cart), "a stranger opened the cart on claimed land");
         helper.assertTrue(opens(driver, cart), "the owner could not open the cart on claimed land");
+        helper.assertFalse(opens(lord, cart), "the land owner opened the cart of a guest");
+        Horse horse = helper.spawn(EntityType.HORSE, new BlockPos(3, 1, 3));
+        helper.assertFalse(refused(lord, horse), "the land owner cannot use a wild horse");
+        horse.tameWithName(driver);
+        helper.assertTrue(refused(lord, horse), "the land owner can take the horse of a guest");
+        helper.assertFalse(refused(driver, horse), "the rider cannot get back on the horse");
+        Config.GUARD_MOUNTS_FROM_LAND_OWNERS.set(false);
+        helper.assertFalse(refused(lord, horse), "the setting does not give the land owner the horse");
+        Config.GUARD_MOUNTS_FROM_LAND_OWNERS.set(true);
+        horse.discard();
         cart.discard();
         finish(helper, null, lord, driver, other);
     }

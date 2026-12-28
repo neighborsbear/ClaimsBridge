@@ -12,7 +12,7 @@ public final class Claims {
     private Claims() {}
 
     @Nullable
-    private static UUID owner(ServerLevel level, ChunkPos chunk) {
+    public static UUID owner(ServerLevel level, ChunkPos chunk) {
         IPlayerChunkClaimAPI claim = OpenPACServerAPI.get(level.getServer()).getServerClaimsManager().get(level.dimension().location(), chunk);
         return claim == null ? null : claim.getPlayerId();
     }

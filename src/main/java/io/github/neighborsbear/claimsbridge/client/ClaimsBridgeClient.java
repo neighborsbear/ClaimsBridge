@@ -1,6 +1,7 @@
 package io.github.neighborsbear.claimsbridge.client;
 
 import io.github.neighborsbear.claimsbridge.ClaimsBridge;
+import io.github.neighborsbear.claimsbridge.Config;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
@@ -8,12 +9,16 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.client.gui.ConfigurationScreen;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.common.NeoForge;
 import org.lwjgl.glfw.GLFW;
@@ -30,7 +35,9 @@ public final class ClaimsBridgeClient {
     /** The button over the book of Map Atlases, which moves and scales its own widgets, so this one is drawn and pressed here. */
     private static Button overBook;
 
-    public ClaimsBridgeClient(IEventBus modBus) {
+    public ClaimsBridgeClient(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.CLIENT, Config.CLIENT_SPEC);
+        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         modBus.addListener((RegisterKeyMappingsEvent event) -> event.register(OPEN));
         NeoForge.EVENT_BUS.addListener((OPACClientAddonRegisterEvent event) -> event.getClaimsManagerClaimResultTrackerAPI().register(LandScreen::onClaimResult));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
@@ -59,9 +66,11 @@ public final class ClaimsBridgeClient {
     /** Map screens are known by name, so that neither map mod is needed. */
     private static void onScreen(ScreenEvent.Init.Post event) {
         var screen = event.getScreen();
+        String name = screen.getClass().getName();
+        overBook = null;
         // Boundless Atlas has a column of buttons at the lower right; the corner is free on the book of Map Atlases
-        if (screen.getClass().getName().equals(BOUNDLESS_ATLAS)) event.addListener(button(screen, screen.width - 80, screen.height - 118, 64));
-        else if (screen.getClass().getName().equals(MAP_ATLASES)) overBook = button(screen, screen.width - 74, 6, 68);
+        if (name.equals(BOUNDLESS_ATLAS) && Config.BOUNDLESS_ATLAS_BUTTON.get()) event.addListener(button(screen, screen.width - 80, screen.height - 118, 64));
+        else if (name.equals(MAP_ATLASES) && Config.MAP_ATLASES_BUTTON.get()) overBook = button(screen, screen.width - 74, 6, 68);
     }
 
     private static boolean isBook(Screen screen) {

@@ -72,16 +72,23 @@ public final class Vehicles {
 
     /** Vehicles with an owner and tamed animals. */
     public static boolean belongsToSomeone(Entity target) {
-        Entity vehicle = whole(target);
-        return owner(vehicle) != null || animalOwner(vehicle) != null;
+        return anyOwner(target) != null;
     }
+
+    /** The owner of a vehicle or of a tamed animal. */
+    @Nullable
+    static UUID anyOwner(Entity target) {
+        Entity vehicle = whole(target);
+        UUID owner = owner(vehicle);
+        return owner != null ? owner : animalOwner(vehicle);
+    }
+
 
     /** Whether this player may use something that belongs to someone, in a place that guards it for its owner. */
     public static boolean mayUseGuarded(ServerPlayer player, Entity target) {
         Entity vehicle = whole(target);
-        UUID owner = owner(vehicle);
-        if (owner == null) owner = animalOwner(vehicle);
-        return owner == null || mayUse(player, vehicle, owner) || BETTER_HORSES && Carts.isTrusted(owner, player);
+        UUID owner = anyOwner(vehicle);
+        return owner == null || mayUse(player, vehicle, owner) || BETTER_HORSES && Config.HORSE_TRUST.get() && Carts.isTrusted(owner, player);
     }
 
     @Nullable

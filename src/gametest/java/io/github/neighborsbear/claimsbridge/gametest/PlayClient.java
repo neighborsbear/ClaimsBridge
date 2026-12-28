@@ -3,6 +3,7 @@ package io.github.neighborsbear.claimsbridge.gametest;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.talhanation.smallships.network.packet.ServerboundOpenShipScreenPacket;
 import icy.betterhorses.net.network.CartMenuPayload;
+import io.github.neighborsbear.claimsbridge.Config;
 import java.util.UUID;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -16,8 +17,10 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
+import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Does what the server says in chat, through the same calls a mouse click ends up in. */
@@ -53,8 +56,34 @@ final class PlayClient {
             case "screen" -> resize(game, order);
             case "scale" -> scale(game, Integer.parseInt(order[2]));
             case "shot" -> Screenshot.grab(game.gameDirectory, order[2] + ".png", game.getMainRenderTarget(), m -> {});
+            case "config" -> game.setScreen(new ConfigurationScreen(ModList.get().getModContainerById("claims_bridge").orElseThrow(), null));
+            case "choose" -> choose(game.screen, order[2].replace('_', ' '));
+            case "changed" -> System.out.println("PLAY saved " + !Config.PARTY_BOARDS_WITH_OWNER.get());
             case "quit" -> game.stop();
             default -> throw new IllegalArgumentException(order[1]);
+        }
+    }
+
+    /** On a screen with a list: the widget in the row of this label, or the button that says so itself. */
+    private static void choose(Screen screen, String label) {
+        var widgets = new java.util.ArrayList<net.minecraft.client.gui.components.AbstractWidget>();
+        collect(screen, widgets);
+        for (var found : widgets) {
+            if (!found.getMessage().getString().contains(label)) continue;
+            for (var other : widgets) {
+                if (other instanceof net.minecraft.client.gui.components.AbstractButton && (found == other || other.getX() > found.getX() && Math.abs(other.getY() - found.getY()) < 12)) {
+                    tap(other.getX() + 5, other.getY() + 5);
+                    return;
+                }
+            }
+        }
+        throw new IllegalStateException("nothing to choose for " + label);
+    }
+
+    private static void collect(net.minecraft.client.gui.components.events.ContainerEventHandler parent, java.util.List<net.minecraft.client.gui.components.AbstractWidget> found) {
+        for (var child : parent.children()) {
+            if (child instanceof net.minecraft.client.gui.components.AbstractWidget widget) found.add(widget);
+            if (child instanceof net.minecraft.client.gui.components.events.ContainerEventHandler inner) collect(inner, found);
         }
     }
 
