@@ -2,6 +2,7 @@ package io.github.neighborsbear.claimsbridge.vehicle;
 
 import io.github.neighborsbear.claimsbridge.ClaimsBridge;
 import io.github.neighborsbear.claimsbridge.Config;
+import io.github.neighborsbear.claimsbridge.compat.betterhorses.Carts;
 import io.github.neighborsbear.claimsbridge.compat.smallships.ShipParts;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -12,6 +13,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.neoforged.fml.ModList;
@@ -24,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
 import xaero.pac.common.server.api.OpenPACServerAPI;
 import xaero.pac.common.server.parties.party.api.IServerPartyAPI;
 
-/** Who owns a boat, ship or balloon, and what that allows on protected land. */
+/** Who owns a boat, ship, balloon or cart, and what that allows on protected land. */
 public final class Vehicles {
     public static final TagKey<EntityType<?>> OWNABLE = TagKey.create(Registries.ENTITY_TYPE, ClaimsBridge.id("ownable_vehicles"));
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
@@ -35,6 +37,7 @@ public final class Vehicles {
     private static final Supplier<AttachmentType<UUID>> OWNER = ATTACHMENTS.register("vehicle_owner",
         () -> AttachmentType.builder(() -> NOBODY).serialize(UUIDUtil.CODEC).build());
     private static final boolean SMALL_SHIPS = ModList.get().isLoaded("smallships");
+    private static final boolean BETTER_HORSES = ModList.get().isLoaded("icys_better_horses");
 
     private Vehicles() {}
 
@@ -50,7 +53,9 @@ public final class Vehicles {
         return entity instanceof Boat || entity.getType().is(OWNABLE);
     }
 
-    private static Entity whole(Entity entity) {
+    /** The vehicle that a hull box or a chest on deck is part of, or the entity itself. */
+    public static Entity whole(Entity entity) {
+        if (entity instanceof VehiclePart part && part.claimsBridge$vehicle() != null) return part.claimsBridge$vehicle();
         return SMALL_SHIPS ? ShipParts.whole(entity) : entity;
     }
 
@@ -65,12 +70,34 @@ public final class Vehicles {
         whole(entity).setData(OWNER, owner);
     }
 
+    /** Vehicles with an owner and tamed animals. */
+    public static boolean belongsToSomeone(Entity target) {
+        Entity vehicle = whole(target);
+        return owner(vehicle) != null || animalOwner(vehicle) != null;
+    }
+
+    /** Whether this player may use something that belongs to someone, in a place that guards it for its owner. */
+    public static boolean mayUseGuarded(ServerPlayer player, Entity target) {
+        Entity vehicle = whole(target);
+        UUID owner = owner(vehicle);
+        if (owner == null) owner = animalOwner(vehicle);
+        return owner == null || mayUse(player, vehicle, owner) || BETTER_HORSES && Carts.isTrusted(owner, player);
+    }
+
+    @Nullable
+    private static UUID animalOwner(Entity entity) {
+        return entity instanceof OwnableEntity animal ? animal.getOwnerUUID() : null;
+    }
+
     /** True when the owner rule lets this player use the vehicle whatever the land says. */
     public static boolean mayAlwaysUse(@Nullable Entity user, Entity target) {
         if (!(user instanceof ServerPlayer player) || !Config.OWNERS_KEEP_VEHICLES.get()) return false;
         Entity vehicle = whole(target);
         UUID owner = owner(vehicle);
-        if (owner == null) return false;
+        return owner != null && mayUse(player, vehicle, owner);
+    }
+
+    private static boolean mayUse(ServerPlayer player, Entity vehicle, UUID owner) {
         if (owner.equals(player.getUUID())) return true;
         return Config.PARTY_BOARDS_WITH_OWNER.get() && isAboard(vehicle, owner) && sameParty(player, owner);
     }

@@ -54,14 +54,15 @@ dependencies {
         "curse.maven:multi-piston-303278:${multipiston_file}",
         "curse.maven:hot-air-balloons-1776121:${hotairballoons_file}",
         "maven.modrinth:small-ships:${smallships_file}",
+        "maven.modrinth:icys-better-horses:${horses_file}",
     ]
     mods.each {
         compileOnly it
         runtimeOnly it
     }
-    // Colony Dynasty는 배포 파일이 없어서 직접 빌드한 jar로 시험한다: -PcolonyDynastyJar=경로
-    if (findProperty('colonyDynastyJar')) {
-        runtimeOnly files(findProperty('colonyDynastyJar'))
+    // 배포 파일이 없는 모드(Colony Dynasty, Not So Small Ships)는 직접 빌드한 jar로 함께 시험한다: -PextraMods=경로,경로
+    if (findProperty('extraMods')) {
+        runtimeOnly files(findProperty('extraMods').split(','))
         runtimeOnly 'maven.modrinth:minecraft-comes-alive-reborn:FBfVzW8R'
     }
 }

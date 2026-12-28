@@ -6,14 +6,13 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class Config {
     public static final ModConfigSpec SPEC;
 
-    public static final ModConfigSpec.BooleanValue PREVENT_FOUNDING;
-    public static final ModConfigSpec.BooleanValue PREVENT_THRONES;
-    public static final ModConfigSpec.IntValue FOUNDER_PERMISSION_LEVEL;
     public static final ModConfigSpec.BooleanValue PREVENT_SETTLEMENT_CLAIMS;
     public static final ModConfigSpec.BooleanValue PREVENT_STRUCTURE_CLAIMS;
     public static final ModConfigSpec.BooleanValue SETTLEMENTS_SKIP_PLAYER_CLAIMS;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> SETTLEMENT_ACTIONS;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> KINGDOM_ACTIONS;
+    public static final ModConfigSpec.BooleanValue GUARD_VEHICLES;
+    public static final ModConfigSpec.BooleanValue KINGDOM_PVP;
     public static final ModConfigSpec.BooleanValue OWNERS_KEEP_VEHICLES;
     public static final ModConfigSpec.BooleanValue PARTY_BOARDS_WITH_OWNER;
 
@@ -21,17 +20,8 @@ public final class Config {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
         b.push("settlements");
-        PREVENT_FOUNDING = b
-            .comment("Players cannot found MineColonies settlements. Operators still can.")
-            .define("preventFounding", true);
-        FOUNDER_PERMISSION_LEVEL = b
-            .comment("Permission level that may still found settlements and take a throne.")
-            .defineInRange("founderPermissionLevel", 2, 0, 4);
-        PREVENT_THRONES = b
-            .comment("Colony Dynasty: players cannot come to own or run a settlement by abdication, succession, rebellion or office.")
-            .define("preventThrones", true);
         PREVENT_SETTLEMENT_CLAIMS = b
-            .comment("Players cannot claim land that belongs to a MineColonies settlement.")
+            .comment("Players cannot claim land that belongs to a MineColonies settlement or to an inhabited Colony Dynasty village.")
             .define("preventSettlementClaims", true);
         PREVENT_STRUCTURE_CLAIMS = b
             .comment("Players cannot claim land inside structures of the tag claims_bridge:unclaimable (villages by default).")
@@ -51,16 +41,27 @@ public final class Config {
                 () -> "", o -> o instanceof String);
         KINGDOM_ACTIONS = b
             .comment(
-                "The same for a protected kingdom: a settlement whose center lies on an Open Parties and Claims server claim.",
+                "The same for a kingdom you founded by hand: a MineColonies settlement whose center lies on an Open Parties and Claims server claim.",
                 "Breaking, placing and exploding are refused there for everyone but its owner and officers.")
             .defineListAllowEmpty("kingdomActions", List.of(
                 "ACCESS_TOGGLEABLES", "RIGHTCLICK_BLOCK", "RIGHTCLICK_ENTITY", "TOSS_ITEM", "PICKUP_ITEM"),
                 () -> "", o -> o instanceof String);
         b.pop();
 
+        b.push("startingKingdom");
+        GUARD_VEHICLES = b
+            .comment(
+                "In the starting kingdom of Colony Dynasty, only their owner can use or damage ships, balloons, carts and tamed animals.",
+                "Colony Dynasty itself guards the buildings (start.protection). Nothing here applies when that is off.")
+            .define("guardVehicles", true);
+        KINGDOM_PVP = b
+            .comment("Players can hurt each other in the starting kingdom.")
+            .define("pvp", false);
+        b.pop();
+
         b.push("vehicles");
         OWNERS_KEEP_VEHICLES = b
-            .comment("Whoever placed or built a boat, ship or balloon can use it and take it back on protected land.")
+            .comment("Whoever placed or built a boat, ship, balloon or cart can use it and take it back on protected land.")
             .define("ownersKeepVehicles", true);
         PARTY_BOARDS_WITH_OWNER = b
             .comment("Party members can use the vehicle too while its owner is aboard.")

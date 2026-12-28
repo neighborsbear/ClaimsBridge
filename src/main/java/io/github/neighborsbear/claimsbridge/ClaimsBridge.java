@@ -1,6 +1,7 @@
 package io.github.neighborsbear.claimsbridge;
 
 import io.github.neighborsbear.claimsbridge.compat.minecolonies.CitizenAccess;
+import io.github.neighborsbear.claimsbridge.kingdom.StartingKingdom;
 import io.github.neighborsbear.claimsbridge.opac.SettlementClaimGuard;
 import io.github.neighborsbear.claimsbridge.vehicle.Vehicles;
 import net.minecraft.network.chat.Component;
@@ -21,6 +22,7 @@ public final class ClaimsBridge {
         container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         Vehicles.ATTACHMENTS.register(modBus);
         NeoForge.EVENT_BUS.addListener(Vehicles::onEntityJoin);
+        StartingKingdom.register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(ClaimsBridge::onOpacRegister);
     }
 

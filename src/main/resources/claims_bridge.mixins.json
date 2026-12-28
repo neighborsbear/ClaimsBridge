@@ -8,16 +8,16 @@
     "opac.ChunkProtectionMixin",
     "minecolonies.PermissionsMixin",
     "minecolonies.ColonyPermissionEventHandlerMixin",
-    "minecolonies.CreateColonyMessageMixin",
     "minecolonies.ChunkDataHelperMixin",
-    "colonydynasty.RealmMixin",
     "hotairballoons.BalloonClickMixin",
     "smallships.OpenShipScreenPacketMixin",
     "smallships.OpenCannonScreenPacketMixin",
     "smallships.EnterCannonBarrelPacketMixin",
     "smallships.DockyardPacketMixin",
     "smallships.DockyardBlockEntityMixin",
-    "smallships.AbstractCannonBallMixin"
+    "smallships.AbstractCannonBallMixin",
+    "shipwright.DeckBlockMixin",
+    "icys_better_horses.HorseCartEntityMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

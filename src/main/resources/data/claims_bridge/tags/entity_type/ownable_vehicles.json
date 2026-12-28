@@ -1,6 +1,7 @@
 {
   "values": [
     { "id": "hotairballoons:hot_air_balloon", "required": false },
-    { "id": "smallships:ground_cannon", "required": false }
+    { "id": "smallships:ground_cannon", "required": false },
+    { "id": "icys-better-horses:horse_cart", "required": false }
   ]
 }

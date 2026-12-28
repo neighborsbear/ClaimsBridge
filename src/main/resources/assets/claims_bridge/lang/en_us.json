@@ -1,5 +1,5 @@
 {
-  "claims_bridge.settlement.no_founding": "Settlements cannot be founded in this world.",
   "claims_bridge.claim.settlement": "This land belongs to a settlement and cannot be claimed.",
-  "claims_bridge.claim.structure": "This land is a village and cannot be claimed."
+  "claims_bridge.claim.structure": "This land is a village and cannot be claimed.",
+  "claims_bridge.kingdom.not_yours": "This belongs to someone else. The kingdom keeps it safe."
 }

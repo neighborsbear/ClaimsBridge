@@ -1,5 +1,5 @@
 {
-  "claims_bridge.settlement.no_founding": "이 세계에서는 정착지를 세울 수 없습니다.",
   "claims_bridge.claim.settlement": "정착지의 땅이라 개인이 가질 수 없습니다.",
-  "claims_bridge.claim.structure": "마을의 땅이라 개인이 가질 수 없습니다."
+  "claims_bridge.claim.structure": "마을의 땅이라 개인이 가질 수 없습니다.",
+  "claims_bridge.kingdom.not_yours": "주인이 있는 물건입니다. 왕국 안에서는 주인만 쓸 수 있습니다."
 }

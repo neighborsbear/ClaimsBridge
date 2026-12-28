@@ -7,7 +7,7 @@ modId = "claims_bridge"
 version = "${version}"
 displayName = "Claims Bridge"
 authors = "neighborsbear"
-description = '''Makes Open Parties and Claims work with MineColonies settlements, Hot Air Balloons and Small Ships.'''
+description = '''Makes Open Parties and Claims work with MineColonies settlements, Hot Air Balloons, Small Ships and horse carts, and guards what players leave in the starting kingdom of Colony Dynasty.'''
 
 [[mixins]]
 config = "claims_bridge.mixins.json"
@@ -58,5 +58,19 @@ side = "BOTH"
 modId = "colonydynasty"
 type = "optional"
 versionRange = "[0.2.0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.claims_bridge]]
+modId = "shipwright"
+type = "optional"
+versionRange = "[1.0.0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.claims_bridge]]
+modId = "icys_better_horses"
+type = "optional"
+versionRange = "[2.5.0,)"
 ordering = "AFTER"
 side = "BOTH"

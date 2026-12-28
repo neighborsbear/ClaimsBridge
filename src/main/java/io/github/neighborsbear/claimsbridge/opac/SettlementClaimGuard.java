@@ -2,8 +2,10 @@ package io.github.neighborsbear.claimsbridge.opac;
 
 import io.github.neighborsbear.claimsbridge.ClaimsBridge;
 import io.github.neighborsbear.claimsbridge.Config;
+import io.github.neighborsbear.claimsbridge.compat.colonydynasty.Villages;
 import io.github.neighborsbear.claimsbridge.compat.minecolonies.Settlements;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -44,6 +46,9 @@ public final class SettlementClaimGuard implements IClaimActionListenerAPI {
         if (Config.PREVENT_SETTLEMENT_CLAIMS.get() && ClaimsBridge.hasMineColonies() && Settlements.isSettlement(level, chunk)) {
             return ClaimsBridge.text("claim.settlement", "This land belongs to a settlement and cannot be claimed.");
         }
+        if (Config.PREVENT_SETTLEMENT_CLAIMS.get() && isVillage(level, chunk)) {
+            return ClaimsBridge.text("claim.structure", "This land is a village and cannot be claimed.");
+        }
         if (Config.PREVENT_STRUCTURE_CLAIMS.get()) {
             Registry<Structure> structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
             if (!level.structureManager().startsForStructure(chunk, s -> structures.wrapAsHolder(s).is(UNCLAIMABLE)).isEmpty()) {
@@ -51,6 +56,12 @@ public final class SettlementClaimGuard implements IClaimActionListenerAPI {
             }
         }
         return null;
+    }
+
+    /** Also covers the ground between the houses, where a village may still build. */
+    private static boolean isVillage(ServerLevel level, ChunkPos chunk) {
+        BlockPos middle = chunk.getMiddleBlockPosition(level.getSeaLevel());
+        return Villages.isStartingKingdom(level, middle) || Villages.isVillage(level, middle);
     }
 
     @Override

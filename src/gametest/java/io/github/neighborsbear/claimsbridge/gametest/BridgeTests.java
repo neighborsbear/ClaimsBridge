@@ -1,13 +1,10 @@
 package io.github.neighborsbear.claimsbridge.gametest;
 
-import com.minecolonies.api.blocks.ModBlocks;
 import com.minecolonies.api.colony.ICitizenData;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
 import com.minecolonies.api.colony.permissions.Action;
 import com.minecolonies.api.entity.citizen.AbstractEntityCitizen;
-import com.minecolonies.core.MineColonies;
-import com.minecolonies.core.network.messages.server.CreateColonyMessage;
 import com.mojang.authlib.GameProfile;
 import com.talhanation.smallships.network.packet.ServerboundDockyardBuildPacket;
 import com.talhanation.smallships.network.packet.ServerboundDockyardRenamePacket;
@@ -17,12 +14,16 @@ import com.talhanation.smallships.world.entity.projectile.CannonBallEntity;
 import com.talhanation.smallships.world.entity.ship.CogEntity;
 import com.talhanation.smallships.world.entity.ship.Ship;
 import com.talhanation.smallships.world.entity.ship.hitbox.ShipPartEntity;
+import icy.betterhorses.net.inventory.GearSlot;
+import icy.betterhorses.net.IHorseData;
+import icy.betterhorses.net.ModItems;
+import icy.betterhorses.net.entity.HorseCartEntity;
 import io.github.neighborsbear.claimsbridge.api.VehicleOwnership;
 import io.github.neighborsbear.claimsbridge.vehicle.Vehicles;
 import io.github.profetgit.hotairballoons.entity.HotAirBalloon;
 import io.github.profetgit.hotairballoons.net.BalloonClick;
 import io.netty.channel.embedded.EmbeddedChannel;
-import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -32,16 +33,20 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
-import net.minecraft.server.players.ServerOpListEntry;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.horse.Horse;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
@@ -59,6 +64,7 @@ import net.minecraft.world.level.levelgen.structure.structures.BuriedTreasurePie
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -147,29 +153,6 @@ public final class BridgeTests {
     }
 
     // ---- settlements ----
-
-    @GameTest(template = EMPTY, batch = "founding", timeoutTicks = 400)
-    public static void onlyOperatorsFoundSettlements(GameTestHelper helper) throws Exception {
-        // Tests run millions of blocks away from the spawn.
-        MineColonies.getConfig().getServer().maxDistanceFromWorldSpawn.set(Integer.MAX_VALUE);
-        ServerPlayer player = player(helper, new BlockPos(2, 1, 2));
-        BlockPos hall = helper.absolutePos(new BlockPos(1, 1, 1));
-        helper.setBlock(new BlockPos(1, 1, 1), ModBlocks.blockHutTownHall);
-        Method execute = CreateColonyMessage.class.getDeclaredMethod("onExecute",
-            net.neoforged.neoforge.network.handling.IPayloadContext.class, ServerPlayer.class);
-        execute.setAccessible(true);
-        CreateColonyMessage message = new CreateColonyMessage(hall, false, "Test", "Colonial", "");
-
-        execute.invoke(message, null, player);
-        helper.assertTrue(IColonyManager.getInstance().getColonyByPosFromWorld(helper.getLevel(), hall) == null, "a player founded a settlement");
-
-        helper.getLevel().getServer().getPlayerList().getOps().add(new ServerOpListEntry(player.getGameProfile(), 4, false));
-        execute.invoke(message, null, player);
-        IColony colony = IColonyManager.getInstance().getColonyByPosFromWorld(helper.getLevel(), hall);
-        helper.assertTrue(colony != null, "an operator could not found a settlement");
-        helper.getLevel().getServer().getPlayerList().deop(player.getGameProfile());
-        finish(helper, colony, player);
-    }
 
     @GameTest(template = EMPTY, batch = "claiming", timeoutTicks = 400)
     public static void settlementLandCannotBeClaimed(GameTestHelper helper) {
@@ -388,5 +371,136 @@ public final class BridgeTests {
         ball.moveTo(target.x, target.y, target.z - 3);
         ball.setDeltaMovement(0, 0, 1);
         helper.getLevel().addFreshEntity(ball);
+    }
+
+    // ---- carts ----
+
+    @GameTest(template = EMPTY, batch = "cart", timeoutTicks = 400)
+    public static void cartStaysWithItsOwner(GameTestHelper helper) {
+        floor(helper, 6, Blocks.STONE);
+        ServerPlayer lord = player(helper, new BlockPos(5, 1, 5));
+        ServerPlayer driver = player(helper, new BlockPos(0, 1, 0));
+        ServerPlayer other = player(helper, new BlockPos(0, 1, 1));
+        HorseCartEntity cart = leaveCart(helper, driver);
+        helper.assertTrue(driver.getUUID().equals(VehicleOwnership.getOwner(cart)), "the cart left standing has no owner");
+
+        helper.assertTrue(opens(other, cart), "nobody can loot a cart in the wilderness");
+        claimAround(helper, lord.getUUID(), 2);
+        helper.assertFalse(opens(other, cart), "a stranger opened the cart on claimed land");
+        helper.assertTrue(opens(driver, cart), "the owner could not open the cart on claimed land");
+        cart.discard();
+        finish(helper, null, lord, driver, other);
+    }
+
+    /** A horse with a cart and a chest that has just let go of both. */
+    private static HorseCartEntity leaveCart(GameTestHelper helper, ServerPlayer driver) {
+        Horse horse = helper.spawn(EntityType.HORSE, new BlockPos(3, 1, 3));
+        horse.tameWithName(driver);
+        IHorseData data = IHorseData.of(horse);
+        data.bh_setOwner(driver.getUUID());
+        data.bh_getGearContainer().setItem(GearSlot.STABILIZER.ordinal(), new ItemStack(ModItems.HORSE_CART));
+        data.bh_setCartChest(new ItemStack(Items.CHEST));
+        HorseCartEntity.strand(horse);
+        horse.discard();
+        return nearest(helper, HorseCartEntity.class);
+    }
+
+    private static boolean opens(ServerPlayer player, HorseCartEntity cart) {
+        player.closeContainer();
+        cart.openMenu(player);
+        boolean open = player.containerMenu != player.inventoryMenu;
+        player.closeContainer();
+        return open;
+    }
+
+    // ---- starting kingdom ----
+
+    /** Needs Colony Dynasty, and also tries the deck of Not So Small Ships when that is there. */
+    @GameTest(template = EMPTY, batch = "start", timeoutTicks = 400)
+    public static void startingKingdomKeepsWhatPlayersLeave(GameTestHelper helper) throws Exception {
+        if (!ModList.get().isLoaded("colonydynasty")) {
+            helper.succeed();
+            return;
+        }
+        floor(helper, 12, Blocks.WATER);
+        BlockPos.betweenClosed(-12, -1, -12, 12, -1, 12).forEach(p -> helper.setBlock(p, Blocks.STONE));
+        ServerPlayer captain = player(helper, new BlockPos(0, 1, 0));
+        ServerPlayer other = player(helper, new BlockPos(0, 1, 1));
+        use(captain, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("smallships:oak_cog"))), helper.absoluteVec(new Vec3(2.5, 1, 2.5)));
+        CogEntity ship = nearest(helper, CogEntity.class);
+        Horse horse = helper.spawn(EntityType.HORSE, new BlockPos(-6, 1, -6));
+        horse.tameWithName(captain);
+        HorseCartEntity cart = leaveCart(helper, captain);
+        Boat stray = helper.spawn(EntityType.BOAT, new BlockPos(-6, 1, 6));
+        boolean decks = ModList.get().isLoaded("shipwright");
+
+        helper.runAfterDelay(5, () -> {
+            if (decks) {
+                captain.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CHEST, 64));
+                captain.setShiftKeyDown(true);
+                // Masts and seats block some spots.
+                for (int x = -2; x <= 2; x++) CommonHooks.onInteractEntityAt(captain, ship, new Vec3(x, 1, 0), InteractionHand.MAIN_HAND);
+                captain.setShiftKeyDown(false);
+                captain.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            }
+        });
+        // New players cannot be hurt for the first 60 ticks.
+        helper.runAfterDelay(70, () -> {
+            helper.assertFalse(refused(other, ship) || refused(other, horse), "guarded outside the kingdom");
+            foundKingdom(helper, true);
+            try {
+                List<Entity> mine = new ArrayList<>(List.of(ship, nearest(helper, ShipPartEntity.class), horse, cart));
+                if (decks) mine.add(helper.getLevel().getEntities((Entity) null, new AABB(ship.blockPosition()).inflate(20),
+                    e -> EntityType.getKey(e.getType()).toString().equals("shipwright:deck_block")).stream().findFirst()
+                    .orElseThrow(() -> new GameTestAssertException("no chest on the deck")));
+                for (Entity e : mine) {
+                    String name = EntityType.getKey(e.getType()).toString();
+                    helper.assertTrue(refused(other, e), "a stranger can use " + name);
+                    helper.assertFalse(refused(captain, e), "the owner cannot use " + name);
+                    helper.assertFalse(CommonHooks.onPlayerAttackTarget(other, e), "a stranger can hit " + name);
+                    helper.assertTrue(CommonHooks.onPlayerAttackTarget(captain, e), "the owner cannot take back " + name);
+                    helper.assertFalse(e.hurt(helper.getLevel().damageSources().playerAttack(other), 1), "a stranger can damage " + name);
+                    helper.assertFalse(e.hurt(helper.getLevel().damageSources().explosion(null, null), 1), "an explosion damages " + name);
+                }
+                AbstractContainerMenu none = other.containerMenu;
+                new ServerboundOpenShipScreenPacket(ship.getUUID(), 0).handler(other);
+                helper.assertTrue(other.containerMenu == none, "a stranger opened the hold with a packet");
+                helper.assertFalse(opens(other, cart), "a stranger opened the cart");
+                helper.assertTrue(opens(captain, cart), "the owner could not open the cart");
+                helper.assertFalse(refused(other, stray), "nobody can use a boat without owner");
+                helper.assertFalse(captain.hurt(helper.getLevel().damageSources().playerAttack(other), 1), "players can fight in the kingdom");
+
+                ResourceLocation dim = helper.getLevel().dimension().location();
+                ChunkPos here = other.chunkPosition();
+                ClaimResult<?> taken = claims(helper).tryToClaim(dim, other.getUUID(), -1, dim, here.x, here.z, here.x, here.z, false);
+                helper.assertTrue(taken.getResultType() == ClaimResult.Type.ADDON_FORBIDS, "kingdom land: " + taken.getResultType());
+            } finally {
+                foundKingdom(helper, false);
+            }
+            helper.assertTrue(captain.hurt(helper.getLevel().damageSources().playerAttack(other), 1), "players cannot fight in the wilderness");
+            for (Entity e : List.of(ship, horse, cart, stray)) e.discard();
+            finish(helper, null, captain, other);
+        });
+    }
+
+    /** Colony Dynasty only picks a place for its kingdom when a world is made, so the test writes one into its save. */
+    private static void foundKingdom(GameTestHelper helper, boolean here) {
+        try {
+            Class<?> data = Class.forName("com.neighborsbear.colonydynasty.world.WorldData");
+            Object world = data.getMethod("get", MinecraftServer.class).invoke(null, helper.getLevel().getServer());
+            CompoundTag tag = new CompoundTag();
+            if (here) {
+                ChunkPos at = new ChunkPos(helper.absolutePos(BlockPos.ZERO));
+                tag.putInt("x", at.x);
+                tag.putInt("z", at.z);
+                tag.putString("scale", "village");
+            }
+            var field = data.getDeclaredField("kingdom");
+            field.setAccessible(true);
+            field.set(world, tag);
+            Class.forName("com.neighborsbear.colonydynasty.world.Kingdom").getMethod("load", ServerLevel.class).invoke(null, helper.getLevel());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

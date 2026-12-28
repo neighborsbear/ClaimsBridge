@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
 /** Applies the mixins of an optional mod only when that mod is installed. The package name is the mod id. */
 public final class ModMixinPlugin implements IMixinConfigPlugin {
-    private static final Set<String> OPTIONAL = Set.of("minecolonies", "hotairballoons", "smallships", "colonydynasty");
+    private static final Set<String> OPTIONAL = Set.of("minecolonies", "hotairballoons", "smallships", "shipwright", "icys_better_horses");
     private String root;
 
     @Override
