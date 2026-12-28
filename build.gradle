@@ -5,7 +5,7 @@ plugins {
 
 group = 'io.github.neighborsbear'
 version = project.mod_version
-base { archivesName = 'ClaimsBridge-1.21.1' }
+base { archivesName = 'OpenPartiesAndClaimsBridge-1.21.1' }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 

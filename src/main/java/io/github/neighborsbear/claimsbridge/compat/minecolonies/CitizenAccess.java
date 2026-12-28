@@ -20,7 +20,7 @@ public final class CitizenAccess implements IChunkAccessOverriderAPI {
 
     @Override
     public String getName() {
-        return "Claims Bridge: citizens";
+        return "Open Parties and Claims Bridge: citizens";
     }
 
     @Override

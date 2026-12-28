@@ -1,6 +1,8 @@
-# Claims Bridge
+# Open Parties and Claims Bridge
 
 [Open Parties and Claims](https://modrinth.com/mod/open-parties-and-claims)의 땅 보호가 정착지, 배, 열기구, 수레와 함께 제대로 작동하게 하는 호환 모드입니다. Minecraft 1.21.1, NeoForge 21.1.100 이상에서 씁니다.
+
+Open Parties and Claims를 만든 사람과는 관계없는 비공식 애드온입니다.
 
 Open Parties and Claims(0.33.0 이상)는 꼭 필요합니다. 나머지는 설치되어 있을 때만 연결됩니다.
 
@@ -19,11 +21,12 @@ Open Parties and Claims(0.33.0 이상)는 꼭 필요합니다. 나머지는 설�
 | --- | --- | --- | --- |
 | 시작 왕국 | 안 됨 (Colony Dynasty가 막음) | 못 씀 | 안 됨 |
 | 다른 마을과 정착지 | 됨 | 쓸 수 있음 | 됨 |
-| 개인 땅 | 땅 주인의 설정을 따름 | 못 씀 | Open Parties and Claims 설정을 따름 |
+| 개인 땅 | 땅 주인의 설정을 따름 | 못 씀 | 됨 (땅 주인이 막을 수 있음) |
 | 그 밖의 땅 | 됨 | 쓸 수 있음 | 됨 |
 
 - 주인은 어느 땅에서든 자기 탈것을 쓰고 가져갈 수 있습니다.
 - 주인이 타고 있으면 같은 파티원도 탈 수 있습니다. 시작 왕국에서 친구를 태우려면 먼저 파티를 맺으세요. Icy's Better Horses에서 믿는 사람으로 등록해도 시작 왕국에서 함께 쓸 수 있습니다.
+- Open Parties and Claims의 기본값에서는 파티원이 서로의 개인 땅에서 부수기와 상자 열기를 모두 할 수 있습니다.
 - 정착지를 세우거나 왕이 되는 것은 이 모드가 막지 않습니다. Colony Dynasty의 `realm.playerFounding`과 `realm.playerKings`를 `false`로 두세요.
 
 모두 `config/claims_bridge-common.toml`에서 바꿀 수 있습니다. MineColonies 정착지에서 부수는 약탈을 막으려면 `settlementActions`에서 `BREAK_BLOCKS`, `BREAK_HUTS`, `PLACE_BLOCKS`, `FILL_BUCKET`, `EXPLODE`를 빼면 됩니다.

@@ -29,7 +29,7 @@ public final class SettlementClaimGuard implements IClaimActionListenerAPI {
 
     @Override
     public String getName() {
-        return "Claims Bridge: settlements";
+        return "Open Parties and Claims Bridge: settlements";
     }
 
     @Override

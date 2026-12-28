@@ -33,7 +33,7 @@ public final class Villages {
         try {
             return MethodHandles.publicLookup().findStatic(Class.forName(PACKAGE + type), name, MethodType.methodType(boolean.class, parameters));
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Claims Bridge does not fit this version of Colony Dynasty: " + type + "." + name, e);
+            throw new IllegalStateException("Open Parties and Claims Bridge does not fit this version of Colony Dynasty: " + type + "." + name, e);
         }
     }
 

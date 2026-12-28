@@ -5,7 +5,7 @@ license = "MIT"
 [[mods]]
 modId = "claims_bridge"
 version = "${version}"
-displayName = "Claims Bridge"
+displayName = "Open Parties and Claims Bridge"
 authors = "neighborsbear"
 description = '''Makes Open Parties and Claims work with MineColonies settlements, Hot Air Balloons, Small Ships and horse carts, and guards what players leave in the starting kingdom of Colony Dynasty.'''
 
