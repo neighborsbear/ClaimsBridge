@@ -447,6 +447,7 @@ public final class BridgeTests {
         // New players cannot be hurt for the first 60 ticks.
         helper.runAfterDelay(70, () -> {
             helper.assertFalse(refused(other, ship) || refused(other, horse), "guarded outside the kingdom");
+            helper.getLevel().getServer().setPvpAllowed(true);
             foundKingdom(helper, true);
             try {
                 List<Entity> mine = new ArrayList<>(List.of(ship, nearest(helper, ShipPartEntity.class), horse, cart));

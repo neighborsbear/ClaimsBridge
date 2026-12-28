@@ -36,6 +36,16 @@ neoForge {
     runs {
         server { server(); programArgument '--nogui' }
         client { client() }
+        // 진짜 서버 하나에 클라이언트 둘이 접속해 시험한다. 서버가 할 일을 시키고 결과를 확인한다(PlayServer)
+        playServer { server(); programArgument '--nogui'; systemProperty 'claims_bridge.play', 'server' }
+        ['captain', 'raider'].each { name ->
+            create("play${name.capitalize()}") {
+                client()
+                systemProperty 'claims_bridge.play', 'client'
+                programArguments.addAll '--username', name, '--quickPlayMultiplayer', 'localhost:25577', '--width', '480', '--height', '270'
+            }
+        }
+        matching { it.name.startsWith('play') }.configureEach { gameDirectory = file(findProperty('testDir') ?: "run/${it.name}") }
         gameTestServer {
             type = 'gameTestServer'
             systemProperty 'neoforge.enabledGameTestNamespaces', findProperty('testNamespaces') ?: 'claims_bridge'
