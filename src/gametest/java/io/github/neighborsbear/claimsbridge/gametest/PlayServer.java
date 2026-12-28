@@ -281,11 +281,12 @@ final class PlayServer {
             harbor = kingdom().getIntArray("harbor");
             server.setDifficulty(Difficulty.PEACEFUL, true);
             level().setDayTime(6000);
-            order(captain, "screen 1280 720 2");
+            order(captain, "screen 1280 720");
         });
         // Minecraft Comes Alive asks new players who they are.
         then(20, () -> {
             order(captain, "clear");
+            order(captain, "scale 3");
             order(raider, "clear");
         });
         then(20, () -> order(captain, "key key.keyboard.j"));
@@ -315,8 +316,11 @@ final class PlayServer {
         then(20, () -> order(captain, "shot party"));
         then(20, () -> order(captain, "press claims_bridge.party.invite"));
         check("the button invites", () -> partyOf(captain).isInvited(raider.getUUID()));
-        then(20, () -> order(raider, "screen 854 480 2"));
-        then(5, () -> order(raider, "clear"));
+        then(20, () -> order(raider, "screen 854 480"));
+        then(20, () -> {
+            order(raider, "clear");
+            order(raider, "scale 2");
+        });
         then(20, () -> order(raider, "key key.keyboard.j"));
         then(20, () -> order(raider, "shot invited"));
         then(20, () -> order(raider, "press claims_bridge.party.accept"));

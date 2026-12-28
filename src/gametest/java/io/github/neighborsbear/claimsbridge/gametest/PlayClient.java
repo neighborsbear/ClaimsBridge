@@ -51,6 +51,7 @@ final class PlayClient {
             case "press" -> press(game.screen, order[2]);
             case "drag" -> drag(game.screen, order);
             case "screen" -> resize(game, order);
+            case "scale" -> scale(game, Integer.parseInt(order[2]));
             case "shot" -> Screenshot.grab(game.gameDirectory, order[2] + ".png", game.getMainRenderTarget(), m -> {});
             case "quit" -> game.stop();
             default -> throw new IllegalArgumentException(order[1]);
@@ -113,8 +114,15 @@ final class PlayClient {
 
     private static void resize(Minecraft game, String[] order) {
         game.getWindow().setWindowed(Integer.parseInt(order[2]), Integer.parseInt(order[3]));
-        game.options.guiScale().set(Integer.parseInt(order[4]));
+    }
+
+    /** Once the window has its new size. */
+    private static void scale(Minecraft game, int scale) {
+        game.options.guiScale().set(scale);
         game.resizeDisplay();
+        var window = game.getWindow();
+        System.out.println("PLAY window " + window.getWidth() + "x" + window.getHeight() + " scale " + window.getGuiScale());
+        if (window.getGuiScale() != scale) throw new IllegalStateException("the scale is " + window.getGuiScale());
     }
 
     private static Entity entity(Minecraft game, String[] order) {

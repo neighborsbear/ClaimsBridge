@@ -323,7 +323,11 @@ public final class LandScreen extends Screen {
         IClientPartyAPI party = parties().getParty();
         graphics.drawString(font, party == null ? Component.translatable("claims_bridge.party.title") : Component.translatable("claims_bridge.party.count", party.getMemberCount()), x, top, 0xFFFFFFFF);
         if (rows.isEmpty()) {
-            graphics.drawWordWrap(font, Component.translatable("claims_bridge.party.none"), x, listTop() + 2, PANEL, 0xFFA0A0A0);
+            int y = listTop() + 2;
+            for (var part : font.split(Component.translatable("claims_bridge.party.none"), PANEL)) {
+                graphics.drawString(font, part, x, y, 0xFFE0E0E0);
+                y += font.lineHeight;
+            }
             return;
         }
         for (int line = 0; line < visibleRows() && line + scroll < rows.size(); line++) {
